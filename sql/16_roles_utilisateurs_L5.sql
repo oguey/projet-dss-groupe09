@@ -1,0 +1,117 @@
+-- Projet DSS - Groupe 09 - L5 securite
+-- 16 : roles et comptes de test (phase 1)
+-- Connexion SYS AS SYSDBA, dans FREEPDB1 uniquement.
+-- Aucun mot de passe dans le depot. Les nouveaux comptes restent verrouilles.
+-- Les droits sur les donnees par site seront accordes apres la VPD (17).
+-- Les droits sur SPECTATEUR attendent aussi Data Redaction (18).
+-- Pas de droits d'ecriture ni d'EXECUTE sur le package de vente a cette etape.
+SET SERVEROUTPUT ON
+SET SQLBLANKLINES ON
+SET LINESIZE 150
+SET PAGESIZE 100
+WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
+
+BEGIN
+    IF SYS_CONTEXT('USERENV','SESSION_USER') <> 'SYS'
+       OR SYS_CONTEXT('USERENV','CON_NAME') <> 'FREEPDB1' THEN
+        RAISE_APPLICATION_ERROR(-20160, 'Executer en SYS dans FREEPDB1.');
+    END IF;
+END;
+/
+
+PROMPT === 1. ROLES METIER ===
+DECLARE
+    PROCEDURE creer_role(p_nom VARCHAR2) IS
+        v_nb NUMBER;
+    BEGIN
+        SELECT COUNT(*) INTO v_nb FROM dba_roles WHERE role = p_nom;
+        IF v_nb = 0 THEN
+            EXECUTE IMMEDIATE 'CREATE ROLE ' || p_nom;
+            DBMS_OUTPUT.PUT_LINE(p_nom || ' : cree.');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE(p_nom || ' : deja existant.');
+        END IF;
+    END;
+BEGIN
+    creer_role('CINE09_R_DIRECTION');
+    creer_role('CINE09_R_RESP_SITE');
+    creer_role('CINE09_R_GUICHET');
+    creer_role('CINE09_R_AUDITEUR');
+END;
+/
+
+PROMPT === 2. COMPTES DE TEST ===
+DECLARE
+    PROCEDURE creer_compte(p_nom VARCHAR2) IS
+        v_nb NUMBER;
+    BEGIN
+        SELECT COUNT(*) INTO v_nb FROM dba_users WHERE username = p_nom;
+        IF v_nb = 0 THEN
+            EXECUTE IMMEDIATE 'CREATE USER ' || p_nom ||
+                ' NO AUTHENTICATION ACCOUNT LOCK';
+            DBMS_OUTPUT.PUT_LINE(p_nom || ' : cree sans mot de passe, verrouille.');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE(p_nom || ' : deja existant, non reinitialise.');
+        END IF;
+    END;
+BEGIN
+    creer_compte('CINE09_DIRECTION');
+    creer_compte('CINE09_RESP_NANCY');
+    creer_compte('CINE09_RESP_METZ');
+    creer_compte('CINE09_RESP_REIMS');
+    creer_compte('CINE09_GUICHET_NANCY');
+    creer_compte('CINE09_AUDITEUR');
+END;
+/
+
+PROMPT === 3. ATTRIBUTION DES ROLES ===
+GRANT CREATE SESSION TO CINE09_DIRECTION, CINE09_RESP_NANCY,
+    CINE09_RESP_METZ, CINE09_RESP_REIMS, CINE09_GUICHET_NANCY, CINE09_AUDITEUR;
+GRANT CINE09_R_DIRECTION TO CINE09_DIRECTION;
+GRANT CINE09_R_RESP_SITE TO CINE09_RESP_NANCY, CINE09_RESP_METZ, CINE09_RESP_REIMS;
+GRANT CINE09_R_GUICHET TO CINE09_GUICHET_NANCY;
+GRANT CINE09_R_AUDITEUR TO CINE09_AUDITEUR;
+
+PROMPT === 4. PRIVILEGES OBJETS INITIAUX ===
+GRANT SELECT ON CINE09.CINEMA TO CINE09_R_DIRECTION, CINE09_R_RESP_SITE, CINE09_R_GUICHET;
+GRANT SELECT ON CINE09.SEANCE TO CINE09_R_DIRECTION;
+GRANT SELECT ON CINE09.BILLET TO CINE09_R_DIRECTION;
+GRANT SELECT ON CINE09.MV_CA_MENSUEL_SITE TO CINE09_R_DIRECTION;
+GRANT SELECT ON CINE09.JOURNAL_AUDIT TO CINE09_R_AUDITEUR;
+
+PROMPT === 5. VERIFICATIONS ===
+COLUMN USERNAME FORMAT A24
+COLUMN ACCOUNT_STATUS FORMAT A20
+COLUMN AUTHENTICATION_TYPE FORMAT A20
+COLUMN GRANTEE FORMAT A24
+COLUMN GRANTED_ROLE FORMAT A24
+COLUMN PRIVILEGE FORMAT A24
+COLUMN TABLE_NAME FORMAT A25
+
+SELECT username, account_status, authentication_type
+FROM dba_users
+WHERE username IN ('CINE09_DIRECTION','CINE09_RESP_NANCY','CINE09_RESP_METZ',
+    'CINE09_RESP_REIMS','CINE09_GUICHET_NANCY','CINE09_AUDITEUR')
+ORDER BY username;
+
+SELECT grantee, granted_role
+FROM dba_role_privs
+WHERE grantee IN ('CINE09_DIRECTION','CINE09_RESP_NANCY','CINE09_RESP_METZ',
+    'CINE09_RESP_REIMS','CINE09_GUICHET_NANCY','CINE09_AUDITEUR')
+ORDER BY grantee, granted_role;
+
+SELECT grantee, table_name, privilege
+FROM dba_tab_privs
+WHERE owner = 'CINE09' AND grantee IN ('CINE09_R_DIRECTION',
+    'CINE09_R_RESP_SITE','CINE09_R_GUICHET','CINE09_R_AUDITEUR')
+ORDER BY grantee, table_name, privilege;
+
+SELECT grantee, privilege
+FROM dba_sys_privs
+WHERE grantee IN ('CINE09_DIRECTION','CINE09_RESP_NANCY','CINE09_RESP_METZ',
+    'CINE09_RESP_REIMS','CINE09_GUICHET_NANCY','CINE09_AUDITEUR',
+    'CINE09_R_DIRECTION','CINE09_R_RESP_SITE','CINE09_R_GUICHET','CINE09_R_AUDITEUR')
+ORDER BY grantee, privilege;
+
+PROMPT === FIN : ne pas activer les comptes avant les protections ===
+WHENEVER SQLERROR CONTINUE NONE

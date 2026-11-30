@@ -1,0 +1,76 @@
+# L5 — Performance et sécurité
+
+Projet Data Storage Systems — Groupe 09 — Cinéma indépendant multi-sites. Oracle AI Database 26ai Free, Docker, FREEPDB1, CINE09. Mesures et tests réalisés les 28–30 novembre 2026.
+
+## 1. Performance
+
+Les statistiques Oracle ont été calculées avec DBMS_STATS.GATHER_SCHEMA_STATS. Volumes observés : BILLET 378 202 lignes / 2 386 blocs, SEANCE 7 519 / 65, SPECTATEUR 20 732 / 244, COMMANDE 2 169 / 13, CINEMA 4 / 5. Les lectures logiques (Buffers) sont mesurées avec GATHER_PLAN_STATISTICS et DBMS_XPLAN.DISPLAY_CURSOR. Les blocs de statistiques de table ne sont pas assimilés aux Buffers d'une requête.
+
+| Requête | Avant | Après | Réduction des lectures | Plan après |
+|---|---:|---:|---:|---|
+| Q1 Historique spectateur | 2350 | 4 | 99,83 % | INDEX RANGE SCAN IX_BILLET_SPECTATEUR |
+| Q2 Places confirmées par SUM | 2350 | 65 | 97,23 % | INDEX RANGE SCAN IX_BILLET_SEANCE |
+| R4 Division relationnelle par comptage | 2431 | 1641 | 32,50 % | INDEX FAST FULL SCAN IX_BILLET_SPECTATEUR |
+| Q3 Compteur dénormalisé, comparé à Q2 sans index | 2350 | 3 | 99,87 % | INDEX UNIQUE SCAN PK_SEANCE |
+| CA mensuel 2025, vue matérialisée | 2423 | 2 | 99,92 % | MAT_VIEW ACCESS FULL |
+
+Q1 et Q2 utilisaient TABLE ACCESS FULL sur BILLET avant optimisation. Q1 retourne 17 billets ; Q2 et Q3 donnent 142 places confirmées. Q3 seule utilise 3 Buffers avant comme après indexation. Face à Q2 indexée, elle réduit les lectures de 95,38 %. Les gains ne sont pas des gains de latence garantis. Les index ajoutés sont IX_BILLET_SPECTATEUR (id_spectateur, statut, id_seance), IX_BILLET_SEANCE (id_seance), IX_SEANCE_CINEMA (id_cinema). Ils consomment de l'espace et impliquent un coût de maintenance à l'écriture.
+
+R4 retourne 3 459 spectateurs dans les deux cas. La version sans nouveaux index a été reconstituée via NO_INDEX ; les Buffers 2431 et 1641 sont ceux de l'agrégation finale visible sur les captures (ligne racine coupée). Le double NOT EXISTS original a fait l'objet d'un plan estimé et n'a pas été réexécuté pour éviter un blocage. Cette comparaison mesure donc l'effet de l'indexation sur la version par comptage.
+
+## 2. Vue matérialisée
+
+MV_CA_MENSUEL_SITE : agrégation des billets confirmés par site et mois de début de séance. BUILD IMMEDIATE, REFRESH COMPLETE ON DEMAND. État observé FRESH, 72 lignes stockées dont 36 pour 2025, 0 écart avec le calcul direct. R6 est reconstituée par regroupement trimestriel et cumul analytique.
+
+| Site | CA cumulé 2025 |
+|---|---:|
+| Nancy | 784 763 € |
+| Metz | 1 733 784 € |
+| Reims | 1 180 356 € |
+| Total | 3 698 903 € |
+
+Le rafraîchissement doit être déclenché après les changements métier lorsque la fraîcheur du reporting est requise ; le coût du rafraîchissement n'a pas été mesuré. La vue ne sert pas au contrôle transactionnel des capacités. Son accès est réservé au rôle direction.
+
+## 3. Sécurité
+
+Quatre rôles : CINE09_R_DIRECTION, CINE09_R_RESP_SITE, CINE09_R_GUICHET, CINE09_R_AUDITEUR. Six comptes : CINE09_DIRECTION, CINE09_RESP_NANCY, CINE09_RESP_METZ, CINE09_RESP_REIMS, CINE09_GUICHET_NANCY, CINE09_AUDITEUR.
+
+| Profil | Droits configurés |
+|---|---|
+| Direction | SELECT sur CINEMA, SEANCE, BILLET, MV_CA_MENSUEL_SITE |
+| Responsable site | SELECT sur CINEMA, SEANCE, BILLET ; filtrage VPD |
+| Guichet Nancy | SELECT sur CINEMA, SEANCE ; filtrage VPD |
+| Auditeur | SELECT sur JOURNAL_AUDIT |
+
+La fonction CINE09.FN_VPD_SITE_L5 utilise SESSION_USER et renvoie un prédicat lié au site : Nancy 2, Metz 3, Reims 4 ; accès global pour CINE09 et direction ; refus par défaut. Les quatre politiques actives couvrent CINEMA, SEANCE, BILLET et SPECTATEUR en SELECT. Les comptes métier n'ont pas de droits DML directs accordés par les scripts L5. Les ventes via package restent réservées au propriétaire en attendant une interface locale sécurisée.
+
+REDACT_CONTACT_L5 : FULL REDACTION sur SPECTATEUR.EMAIL et TELEPHONE, active, expression SESSION_USER différent de CINE09 (les comptes privilégiés Oracle peuvent être exemptés). Le masquage de sortie ne garantit pas la confidentialité contre toutes les inférences SQL. Aucun droit permanent de lecture de SPECTATEUR n'est accordé au responsable dans cette version ; le droit temporaire du test a été retiré avec succès.
+
+## 4. Tests de sécurité réellement exécutés
+
+| Test avec CINE09_RESP_NANCY | Résultat observé |
+|---|---|
+| SHOW USER | CINE09_RESP_NANCY |
+| CINEMA | Nancy uniquement |
+| SEANCE | 1621 |
+| BILLET | 81956 |
+| SPECTATEUR (GRANT temporaire) | 4637 |
+| Séances / billets hors Nancy | 0 / 0 |
+| UPDATE SEANCE | Refus ORA-41900 |
+| SELECT JOURNAL_AUDIT | Refus ORA-00942 |
+| Spectateur 3 (coordonnées renseignées vérifiées en SYS sans les afficher) | EMAIL et TELEPHONE masqués |
+| REVOKE du droit temporaire en SYS | Revoke succeeded |
+
+Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce compte est privilégié. Les cinq autres comptes n'ont pas été testés individuellement dans les captures disponibles. Le contrôle final du verrouillage et du retrait des droits est prévu dans le script 19. La lecture après REVOKE avec Nancy n'a pas été rejouée. Le journal applicatif L4 est déjà testé ; le script 20 propose en complément l'audit unifié Oracle, dont la création et la trace restent à confirmer par exécution. Aucun résultat de ces scripts nouveaux n'est revendiqué ici.
+
+## 5. Scripts et reproduction
+
+- 12–15 : mesures avant/après, index, R4, vue matérialisée (CINE09).
+- 16–18 : comptes/rôles, VPD, masquage (SYS dans FREEPDB1).
+- 19 : verrouillage du compte Nancy et contrôles finaux (SYS dans FREEPDB1 ; fermer Nancy auparavant).
+- 20 : audit unifié et test de lecture SYS (SYS dans FREEPDB1).
+- Les scripts d'administration sont réservés à l'environnement pédagogique. Ne jamais versionner de mots de passe ni de coordonnées non masquées. Les DDL Oracle peuvent valider implicitement les transactions : ne pas exécuter les scripts dans une session de travail non validée.
+
+## 6. Limites et conclusion
+
+Les trois requêtes mesurées, la vue matérialisée, le filtrage par site et le masquage ont été démontrés sur le volume réel chargé. Restent à vérifier : tests individuels des autres profils, accès de vente local sécurisé, audit unifié et conformité à l'intégralité de l'énoncé du professeur, non disponible dans ce bilan. Les résultats rapportés proviennent des captures réelles de SQL*Plus ; les choix non testés sont identifiés comme tels.
