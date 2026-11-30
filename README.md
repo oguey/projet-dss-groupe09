@@ -52,11 +52,19 @@ donnees/    emplacement prévu des CSV (non versionnés)
 
 ## Avancement
 
-- [x] Volet 0 · chargement brut et valeurs de contrôle C1 à C9 (captures A1 à A9)
-- [x] Volet 1 · L1 modèle + L3 normalisation (captures A10 à A14), ADR-01 premier jet
-- [x] Volet 2 · L2 chargement propre et 10 requêtes métier (captures A15 à A28)
-- [ ] Volet 3 · L4 fiabilité : triggers, journal d'audit, package de vente groupée, concurrence
-- [ ] Volet 4 · L5 performance et sécurité
-- [ ] Volet 5 · L6 distribution
-- [ ] Volet 6 · L7 NoSQL
-- [ ] Volet 7 · L8 ADR et rapport
+## Avancement
+
+- [x] Volet 0 : chargement brut et valeurs de contrôle C1 à C9
+- [x] Volet 1 : L1 modèle + L3 normalisation
+- [x] Volet 2 : L2 chargement propre et 10 requêtes métier
+- [x] Volet 3 : L4 fiabilité, triggers, audit, vente groupée et concurrence
+- [x] Volet 4 : L5 performance et sécurité (limites des tests documentées)
+- [ ] Volet 5 : L6 distribution
+- [ ] Volet 6 : L7 NoSQL
+- [ ] Volet 7 : L8 ADR et rapport
+
+### Documentation des volets 3 et 4
+
+- [L4 - Fiabilité](rapport/L4_fiabilite.md)
+- [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
+- [Compléments ADR et déclaration IA](rapport/Complement_ADR_IA_L4_L5.md)
