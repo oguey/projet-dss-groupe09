@@ -5,9 +5,11 @@
 | Claude (Anthropic) | analyse des défauts des CSV ; rédaction des scripts 00 à 02 ; requêtes C1 à C9 | requêtes C1 à C9, vérifiées par un calcul indépendant puis sous Oracle | cas 1 à 3 ci-dessous |
 | ChatGPT (OpenAI) | conception et rédaction des scripts SQL et PL/SQL du L4 et du L5 ; commandes Docker et Git ; lecture des plans d'exécution ; documentation L4/L5 | scripts 07 à 20 après exécution dans Oracle ; les mesures et résultats rapportés sont ceux observés dans SQL*Plus, aucun n'est inventé | cas 4 à 8 ci-dessous |
 | Claude (Anthropic) | mise en forme du rapport : tableau C1 à C9, ordre d'exécution du README, fusion des notes L4/L5 dans le journal et ADR-01 | tableau C1 à C9, après recalcul indépendant des neuf valeurs sur les CSV (identiques aux captures A1 à A9) | relecture des messages d'erreur reportés dans le journal par rapport aux scripts |
+| Claude (Anthropic) | L6 : rédaction des scripts 21 à 25 et des scripts MongoDB `nosql/L6_*.js` ; exécution dans SQL Developer et SQL*Plus pour les captures A94 à A109, et des scripts 19 et 20 pour les captures A110 à A112 ; rédaction du rapport L6 | scripts après exécution ; chaque chiffre du rapport L6 est relevé dans une sortie d'exécution (captures, `nosql/L6_resultats_mesures.txt`) | cas 9 à 13 ci-dessous |
 
-Les résultats non observés (scripts 19 et 20 non encore exécutés, profils autres que Nancy non testés) ne sont
-pas présentés comme validés.
+Les résultats non observés (profils autres que Nancy non testés individuellement) ne sont pas présentés comme
+validés. Les scripts 19 et 20 ont été exécutés le 09/12/2026 lors de la relance complète sur un kit neuf ; leurs
+résultats figurent dans le rapport L5.
 
 ## Cas où l'IA s'est trompée, et comment nous l'avons détecté
 
@@ -31,3 +33,15 @@ ChatGPT).
    ne prouve rien. Détecté par `SHOW USER` ; seuls les résultats obtenus sous le compte Nancy sont retenus.
 8. **Retrait de droit** : un `REVOKE` a été tenté depuis le compte Nancy (`ORA-01749`). Corrigé : retrait
    fait par SYS.
+9. **Script 22** : la première version copiait SPECTATEUR par `INSERT … SELECT`, refusé à cause du masquage du
+   L5 (`ORA-28081`). Corrigé par une lecture en tableaux PL/SQL (BULK COLLECT, puis FORALL).
+10. **Script 23** : `SELECT USER FROM dual@lk_nancy` devait prouver le compte du lien ; il renvoyait
+    `CINE09_SIEGE`, car USER est évalué localement. Détecté en lisant le résultat ; remplacé par
+    `user_users@lk_nancy`.
+11. **Script 24** : SQLERRM utilisé dans un UPDATE (`ORA-00904`, il n'existe qu'en PL/SQL) ; un commentaire après
+    le `;` empêchait le dernier SELECT de s'exécuter en SQL*Plus. Détectés à l'exécution.
+12. **Script 24 dans SQL Developer** : la fermeture du lien échouait (`ORA-02080`) parce que d'autres feuilles
+    de la même session gardaient des curseurs sur ce lien. Corrigé en relançant dans une session neuve.
+13. **Mesures MongoDB** : la première série comptait plus de documents lus (553 811) que de billets (orphelins
+    laissés par les migrations, absence d'index secondaires). Détecté par cette incohérence ; mesures refaites
+    après suppression des orphelins et avec les mêmes index sur les quatre collections.

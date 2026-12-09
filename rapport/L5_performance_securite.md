@@ -61,7 +61,21 @@ REDACT_CONTACT_L5 : FULL REDACTION sur SPECTATEUR.EMAIL et TELEPHONE, active, ex
 | Spectateur 3 (coordonnées renseignées vérifiées en SYS sans les afficher) | EMAIL et TELEPHONE masqués |
 | REVOKE du droit temporaire en SYS | Revoke succeeded |
 
-Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce compte est privilégié. Les cinq autres comptes n'ont pas été testés individuellement dans les captures disponibles. Le contrôle final du verrouillage et du retrait des droits est prévu dans le script 19. La lecture après REVOKE avec Nancy n'a pas été rejouée. Le journal applicatif L4 est déjà testé ; le script 20 propose en complément l'audit unifié Oracle, dont la création et la trace restent à confirmer par exécution. Aucun résultat de ces scripts nouveaux n'est revendiqué ici.
+Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce compte est privilégié. Les cinq autres comptes n'ont pas été testés individuellement dans les captures disponibles. La lecture après REVOKE avec Nancy n'a pas été rejouée. Le journal applicatif L4 est déjà testé ; le script 20 ajoute l'audit unifié Oracle.
+
+Les scripts 19 et 20 ont été exécutés le 09/12/2026, lors de la relance complète de tous les scripts sur un kit neuf (SQL*Plus, SYS dans FREEPDB1) :
+
+| Contrôle | Résultat observé | Capture |
+|---|---|---|
+| Script 19 : six comptes de test | LOCKED, authentification NONE | A110 |
+| Script 19 : droit temporaire de Nancy sur SPECTATEUR | 0 | A110 |
+| Script 19 : politiques VPD sur BILLET, CINEMA, SEANCE, SPECTATEUR | 4, actives en SELECT | A110 |
+| Script 19 : colonnes masquées | EMAIL et TELEPHONE, FULL REDACTION | A111 |
+| Script 19 : intégrité | 378 202 billets, 2 169 commandes, 7 519 séances ; 0 surcapacité ; 0 écart de compteur | A111 |
+| Script 20 : politique d'audit unifié | `CINE09_AUDIT_L5` activée pour tous les utilisateurs, succès et échecs | A112 |
+| Script 20 : trace | `SYS`, `SELECT` sur `BILLET`, code retour 0 | A112 |
+
+Les captures A110 à A112 ont été prises dans SQL Developer (connexion SYS en SYSDBA sur FREEPDB1), lors d'une nouvelle exécution des deux scripts. La trace d'audit contient aussi les lectures antérieures de CINE09 sur BILLET et SPECTATEUR, enregistrées par la même politique.
 
 ## 5. Scripts et reproduction
 
@@ -73,4 +87,4 @@ Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce c
 
 ## 6. Limites et conclusion
 
-Les trois requêtes mesurées, la vue matérialisée, le filtrage par site et le masquage ont été démontrés sur le volume réel chargé. Restent à vérifier : tests individuels des autres profils, accès de vente local sécurisé, audit unifié et conformité à l'intégralité de l'énoncé du professeur, non disponible dans ce bilan. Les résultats rapportés proviennent des captures réelles de SQL*Plus ; les choix non testés sont identifiés comme tels.
+Les trois requêtes mesurées, la vue matérialisée, le filtrage par site et le masquage ont été démontrés sur le volume réel chargé. L'audit unifié a été vérifié par le script 20 (section 4). Restent à vérifier : tests individuels des autres profils, accès de vente local sécurisé et conformité à l'intégralité de l'énoncé du professeur, non disponible dans ce bilan. Les résultats rapportés proviennent des captures réelles de SQL*Plus ; les choix non testés sont identifiés comme tels.

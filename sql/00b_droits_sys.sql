@@ -4,7 +4,12 @@
 --   docker exec -it oracle-bdd sqlplus sys/oracle@localhost:1521/FREEPDB1 as sysdba
 --   SQL> @/scripts/groupe_09/00b_droits_sys.sql
 -- =====================================================================
-GRANT EXECUTE ON DBMS_RLS    TO cine09;   -- sécurité par ligne (VPD), L5
-GRANT EXECUTE ON DBMS_REDACT TO cine09;   -- masquage des données, L5
-GRANT AUDIT_ADMIN            TO cine09;   -- audit unifié, L5
+-- Pas de commentaire après le « ; » : SQL*Plus ne reconnaît alors pas la fin
+-- de l'instruction et n'exécute aucun GRANT (constaté le 09/12/2026).
+-- sécurité par ligne (VPD), L5
+GRANT EXECUTE ON DBMS_RLS    TO cine09;
+-- masquage des données, L5
+GRANT EXECUTE ON DBMS_REDACT TO cine09;
+-- audit unifié, L5
+GRANT AUDIT_ADMIN            TO cine09;
 exit
