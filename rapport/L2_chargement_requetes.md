@@ -3,6 +3,8 @@
 Scripts : `sql/01_staging.sql`, `sql/02_controle_C1_C9.sql`, `sql/05_chargement_L2.sql`,
 `sql/06_requetes_metier_L2.sql` · captures A1 à A9 (C1 à C9), A15 à A18 (chargement), A19 à A28 (requêtes).
 
+Valeurs de contrôle C1 à C9 : voir le tableau [00_valeurs_controle.md](00_valeurs_controle.md).
+
 ## 1. Chargement en deux temps
 
 1. **Chargement brut** (script 01) : les CSV sont lus par des tables externes Oracle et copiés tels quels dans
