@@ -65,17 +65,17 @@ Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce c
 
 Les scripts 19 et 20 ont été exécutés le 09/12/2026, lors de la relance complète de tous les scripts sur un kit neuf (SQL*Plus, SYS dans FREEPDB1) :
 
-| Contrôle | Résultat observé |
-|---|---|
-| Script 19 : six comptes de test | LOCKED, authentification NONE |
-| Script 19 : droit temporaire de Nancy sur SPECTATEUR | 0 |
-| Script 19 : politiques VPD sur BILLET, CINEMA, SEANCE, SPECTATEUR | 4, actives en SELECT |
-| Script 19 : colonnes masquées | EMAIL et TELEPHONE, FULL REDACTION |
-| Script 19 : intégrité | 378 202 billets, 2 169 commandes, 7 519 séances ; 0 surcapacité ; 0 écart de compteur |
-| Script 20 : politique d'audit unifié | `CINE09_AUDIT_L5` activée pour tous les utilisateurs, succès et échecs |
-| Script 20 : trace | `SYS`, `SELECT` sur `BILLET`, code retour 0 |
+| Contrôle | Résultat observé | Capture |
+|---|---|---|
+| Script 19 : six comptes de test | LOCKED, authentification NONE | A110 |
+| Script 19 : droit temporaire de Nancy sur SPECTATEUR | 0 | A110 |
+| Script 19 : politiques VPD sur BILLET, CINEMA, SEANCE, SPECTATEUR | 4, actives en SELECT | A110 |
+| Script 19 : colonnes masquées | EMAIL et TELEPHONE, FULL REDACTION | A111 |
+| Script 19 : intégrité | 378 202 billets, 2 169 commandes, 7 519 séances ; 0 surcapacité ; 0 écart de compteur | A111 |
+| Script 20 : politique d'audit unifié | `CINE09_AUDIT_L5` activée pour tous les utilisateurs, succès et échecs | A112 |
+| Script 20 : trace | `SYS`, `SELECT` sur `BILLET`, code retour 0 | A112 |
 
-Les captures de ces deux scripts restent à joindre en annexe.
+Les captures A110 à A112 ont été prises dans SQL Developer (connexion SYS en SYSDBA sur FREEPDB1), lors d'une nouvelle exécution des deux scripts. La trace d'audit contient aussi les lectures antérieures de CINE09 sur BILLET et SPECTATEUR, enregistrées par la même politique.
 
 ## 5. Scripts et reproduction
 
