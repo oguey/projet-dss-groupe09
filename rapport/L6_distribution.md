@@ -121,7 +121,7 @@ documents.
 | `{id_cinema: 1, id_spectateur: 1}` | 31,9 / 32,6 / 35,5 % | 1,11 | 33 / 37 / 30 % | 3 shards | 3 shards |
 | **`{id_spectateur: "hashed"}`** | **33,6 / 32,3 / 34,2 %** | **1,06** | **34 / 34 / 32 %** | **1 shard (41 documents lus)** | 3 shards (1 880 documents lus) |
 
-**Clé retenue : `{id_spectateur: "hashed"}`.**
+**Clé retenue : `{id_spectateur: "hashed"}`** (décision détaillée dans l'[ADR-02](ADR-02.md)).
 - **`{id_cinema}` est écartée par la mesure.** Chaque site ne forme qu'un chunk, impossible à découper puisque
   toutes ses lignes ont la même valeur de clé. Le balanceur marque ces chunks *jumbo* et ne les déplace pas :
   toute la collection est restée sur un shard. Un premier essai donnait 78 / 22 / 0 %. Même équilibrée au mieux
