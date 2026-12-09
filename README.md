@@ -28,16 +28,40 @@ Pic de trafic : avant-premières.
 | 04 | `sql/04_normalisation_L3.sql` | cine09 / cine09 | table à plat, vérification des DF, dénormalisation `places_confirmees` | L3 |
 | 05 | `sql/05_chargement_L2.sql` | cine09 / cine09 | chargement propre, défauts tracés dans JOURNAL_CHARGEMENT | L2 |
 | 06 | `sql/06_requetes_metier_L2.sql` | cine09 / cine09 | 10 requêtes métier | L2 |
+| 07 | `sql/07_triggers_L4.sql` | cine09 / cine09 | triggers RG2, RG8, rôle d'un cinéma, début d'une séance | L4 |
+| 08 | `sql/08_audit_L4.sql` | cine09 / cine09 | table `JOURNAL_AUDIT` et trigger `TRG_AUDIT_BILLET` | L4 |
+| 09 | `sql/09_vente_groupee_L4.sql` | cine09 / cine09 | trigger `TRG_PLACES_CONFIRMEES`, séquence, package `PKG_VENTE_GROUPEE` | L4 |
+| 11 | `sql/11_tests_L4.sql` | cine09 / cine09 | tests de la vente groupée (tout ou rien), terminés par un ROLLBACK global | L4 |
+| 10 | `sql/10_concurrence_L4.sql` | cine09, **deux sessions SQL*Plus** | test de concurrence, en plusieurs étapes manuelles (voir ci-dessous) | L4 |
+| 12 | `sql/12_performance_avant_L5.sql` | cine09 / cine09 | plans et lectures (Buffers) avant indexation | L5 |
+| 13 | `sql/13_index_L5.sql` | cine09 / cine09 | index secondaires sur BILLET et SEANCE | L5 |
+| 14 | `sql/14_performance_apres_L5.sql` | cine09, SQL*Plus | rejoue le script 12 après indexation (appel `@@`, même dossier) | L5 |
+| 14b | `sql/14b_r4_L5.sql` | cine09 / cine09 | R4 (division) : plan du double NOT EXISTS, mesure de la version par comptage | L5 |
+| 15 | `sql/15_vue_materialisee_L5.sql` | cine09 / cine09 | vue matérialisée `MV_CA_MENSUEL_SITE` et comparaison avec le calcul direct | L5 |
+| 16 | `sql/16_roles_utilisateurs_L5.sql` | sys as sysdba (FREEPDB1) | quatre rôles et six comptes de test, verrouillés | L5 |
+| 17 | `sql/17_vpd_L5.sql` | sys as sysdba (FREEPDB1) | quatre politiques VPD (filtrage par site) | L5 |
+| 18 | `sql/18_data_redaction_L5.sql` | sys as sysdba (FREEPDB1) | masquage de l'e-mail et du téléphone des spectateurs | L5 |
+| 19 | `sql/19_tests_securite_L5.sql` | sys as sysdba (FREEPDB1) | contrôle final : comptes, droits, politiques ; reverrouille le compte Nancy | L5 |
+| 20 | `sql/20_audit_L5.sql` | sys as sysdba (FREEPDB1) | politique d'audit unifié `CINE09_AUDIT_L5` | L5 |
 
-Tous les scripts s'exécutent en entier (F5 dans SQL Developer) et sont rejouables.
+Les scripts 00 à 09, 11 à 15 s'exécutent en entier (F5 dans SQL Developer, ou `@` dans SQL*Plus).
+Le script 11 est placé avant le 10 : il annule ses ventes de test (ROLLBACK global), alors que le 10 demande des
+`COMMIT` manuels entre deux sessions.
 
-Commande pour 00b :
+Scripts exécutés en SYS (00b, 16 à 20) : copier les scripts dans `bdd-kit\1-oracle-mysql\scripts\groupe_09\`, puis
 ```
 docker exec -it oracle-bdd sqlplus sys/oracle@localhost:1521/FREEPDB1 as sysdba
 SQL> @/scripts/groupe_09/00b_droits_sys.sql
 ```
+(même commande avec `16_roles_utilisateurs_L5.sql`, etc.). Aucun mot de passe de compte de test n'est versionné :
+les tests avec le compte `CINE09_RESP_NANCY`, faits entre les scripts 18 et 19, sont décrits dans
+`rapport/L5_performance_securite.md` (§ 4).
 
-Résultats attendus : voir `rapport/` (C1 à C9 en tête de L2, comptages de chargement, résultats des requêtes).
+Script 10 (concurrence) : ouvrir deux sessions SQL*Plus en CINE09 et suivre les étapes `PREP`, `A`, `B`, `CHECK`,
+`CLEAN`, `FINAL` données en tête du script.
+
+Résultats attendus : valeurs C1 à C9 dans [rapport/00_valeurs_controle.md](rapport/00_valeurs_controle.md) ;
+comptages de chargement et résultats des requêtes dans les rapports L2 à L5 (`rapport/`).
 
 ## Organisation du dépôt
 
@@ -52,8 +76,6 @@ donnees/    emplacement prévu des CSV (non versionnés)
 
 ## Avancement
 
-## Avancement
-
 - [x] Volet 0 : chargement brut et valeurs de contrôle C1 à C9
 - [x] Volet 1 : L1 modèle + L3 normalisation
 - [x] Volet 2 : L2 chargement propre et 10 requêtes métier
@@ -63,8 +85,11 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [ ] Volet 6 : L7 NoSQL
 - [ ] Volet 7 : L8 ADR et rapport
 
-### Documentation des volets 3 et 4
+### Documentation
 
+- [Valeurs de contrôle C1 à C9](rapport/00_valeurs_controle.md)
+- [L2 - Chargement et requêtes](rapport/L2_chargement_requetes.md)
+- [L3 - Normalisation](rapport/L3_normalisation.md)
 - [L4 - Fiabilité](rapport/L4_fiabilite.md)
 - [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
-- [Compléments ADR et déclaration IA](rapport/Complement_ADR_IA_L4_L5.md)
+- [ADR-01](rapport/ADR-01.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)
