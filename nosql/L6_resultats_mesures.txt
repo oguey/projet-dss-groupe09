@@ -1,0 +1,33 @@
+# Sortie de nosql/L6_2_mesurer.js, 09/12/2026 (cluster du kit : 3 shards, chunks de 1 Mo)
+=== 1. Repartition des valeurs (billets_brut, non shardee)
+billets : 378202
+  site 2 :   81956   21.7 %
+  site 3 :  174439   46.1 %
+  site 4 :  121807   32.2 %
+  id_spectateur : 20732 valeurs distinctes, 18.2 billets en moyenne, 41 au plus (  0.0 % du total)
+  date_billet : derniere vente 2026-12-30 ; 4019 billets sur les 30 derniers jours (  1.1 %)
+
+=== 2. Balanceur
+  equilibrage termine apres 26 s
+  orphelins restants : 0
+
+=== 3. Documents par shard (proprietaires, hors orphelins)
+  billets_site        shard3-rs 378202 (100.0 %, 3 chunks)  max/min = 1.00, 3 chunk(s) jumbo
+  billets_spect_hash  shard1-rs 126936 ( 33.6 %, 1 chunks)  shard2-rs 122023 ( 32.3 %, 1 chunks)  shard3-rs 129243 ( 34.2 %, 1 chunks)  max/min = 1.06
+  billets_site_spect  shard1-rs 120732 ( 31.9 %, 11 chunks)  shard2-rs 123122 ( 32.6 %, 8 chunks)  shard3-rs 134348 ( 35.5 %, 1 chunks)  max/min = 1.11
+  billets_date        shard1-rs 122328 ( 32.3 %, 13 chunks)  shard2-rs 125421 ( 33.2 %, 16 chunks)  shard3-rs 130453 ( 34.5 %, 1 chunks)  max/min = 1.07
+
+=== 4. Shards interroges (spectateur 1195 ; mois a partir du 2026-12-01)
+  collection                           R_site                 R_spect               R_site_sp
+  billets_site         1 shard(s),   1880 lus  1 shard(s),     41 lus  1 shard(s),     41 lus
+  billets_spect_hash   3 shard(s),   1880 lus  1 shard(s),     41 lus  1 shard(s),     41 lus
+  billets_site_spect   3 shard(s),   1880 lus  3 shard(s),     41 lus  1 shard(s),     37 lus
+  billets_date         1 shard(s),   1880 lus  3 shard(s),     41 lus  3 shard(s),     41 lus
+
+=== 5. Billets des 30 derniers jours par shard (ou vont les ecritures du moment)
+  billets_site        shard3-rs   4019 (100.0 %)
+  billets_spect_hash  shard3-rs   1372 ( 34.1 %)  shard1-rs   1349 ( 33.6 %)  shard2-rs   1298 ( 32.3 %)
+  billets_site_spect  shard1-rs   1329 ( 33.1 %)  shard2-rs   1470 ( 36.6 %)  shard3-rs   1220 ( 30.4 %)
+  billets_date        shard3-rs   4019 (100.0 %)
+  billets_date : toute nouvelle vente (date > 2026-12-30) va dans le chunk [.., MaxKey) du shard shard3-rs
+

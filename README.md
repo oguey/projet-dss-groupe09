@@ -43,8 +43,13 @@ Pic de trafic : avant-premières.
 | 18 | `sql/18_data_redaction_L5.sql` | sys as sysdba (FREEPDB1) | masquage de l'e-mail et du téléphone des spectateurs | L5 |
 | 19 | `sql/19_tests_securite_L5.sql` | sys as sysdba (FREEPDB1) | contrôle final : comptes, droits, politiques ; reverrouille le compte Nancy | L5 |
 | 20 | `sql/20_audit_L5.sql` | sys as sysdba (FREEPDB1) | politique d'audit unifié `CINE09_AUDIT_L5` | L5 |
+| 21 | `sql/21_sites_L6.sql` | system / oracle (FREEPDB1) | comptes et tables du siège et des trois sites (`CINE09_SIEGE`, `_NANCY`, `_METZ`, `_REIMS`) | L6 |
+| 22 | `sql/22_fragmentation_L6.sql` | cine09 / cine09 | remplissage des fragments ; contrôles de complétude, disjonction, reconstruction | L6 |
+| 23 | `sql/23_liens_vues_globales_L6.sql` | cine09_siege / cine09_siege | liens vers les trois sites, vues globales du siège, requête répartie | L6 |
+| 24 | `sql/24_panne_reprise_L6.sql` | cine09_siege / cine09_siege | panne du site de Metz : lecture dégradée, ventes mises en attente, reprise et rejeu | L6 |
+| 25 | `sql/25_export_mongo_L6.sql` | cine09, SQL*Plus | export des billets (avec leur séance) en CSV typé pour MongoDB | L6 |
 
-Les scripts 00 à 09, 11 à 15 s'exécutent en entier (F5 dans SQL Developer, ou `@` dans SQL*Plus).
+Les scripts 00 à 09, 11 à 15, 21 à 24 s'exécutent en entier (F5 dans SQL Developer, ou `@` dans SQL*Plus).
 Le script 11 est placé avant le 10 : il annule ses ventes de test (ROLLBACK global), alors que le 10 demande des
 `COMMIT` manuels entre deux sessions.
 
@@ -57,11 +62,28 @@ SQL> @/scripts/groupe_09/00b_droits_sys.sql
 les tests avec le compte `CINE09_RESP_NANCY`, faits entre les scripts 18 et 19, sont décrits dans
 `rapport/L5_performance_securite.md` (§ 4).
 
+MongoDB shardé (L6), cluster du kit (`bdd-kit\2-mongodb-cluster`, 3 shards + routeur `mongos`) :
+```powershell
+cd C:\bdd-kit\2-mongodb-cluster
+docker compose up -d
+docker compose run --rm init
+docker exec -i oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 @/scripts/groupe_09/25_export_mongo_L6.sql
+New-Item -ItemType Directory -Force C:\bdd-kit\donnees\groupe_09
+docker cp oracle-bdd:/tmp/billets_mongo.csv C:\bdd-kit\donnees\groupe_09\
+Copy-Item <dépôt>\nosql\L6_*.js C:\bdd-kit\donnees\groupe_09\
+docker exec mongos mongosh --quiet /donnees/groupe_09/L6_1_preparer.js
+foreach ($c in 'billets_brut','billets_site','billets_spect_hash','billets_site_spect','billets_date') {
+  docker exec mongos mongoimport --quiet --db cinema09 --collection $c --type csv --headerline `
+    --columnsHaveTypes --ignoreBlanks --file /donnees/groupe_09/billets_mongo.csv }
+docker exec mongos mongosh --quiet /donnees/groupe_09/L6_2_mesurer.js
+```
+Le dernier script attend la fin du travail du balanceur (quelques minutes) avant de mesurer.
+
 Script 10 (concurrence) : ouvrir deux sessions SQL*Plus en CINE09 et suivre les étapes `PREP`, `A`, `B`, `CHECK`,
 `CLEAN`, `FINAL` données en tête du script.
 
 Résultats attendus : valeurs C1 à C9 dans [rapport/00_valeurs_controle.md](rapport/00_valeurs_controle.md) ;
-comptages de chargement et résultats des requêtes dans les rapports L2 à L5 (`rapport/`).
+comptages de chargement et résultats des requêtes dans les rapports L2 à L6 (`rapport/`).
 
 ## Organisation du dépôt
 
@@ -81,7 +103,7 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [x] Volet 2 : L2 chargement propre et 10 requêtes métier
 - [x] Volet 3 : L4 fiabilité, triggers, audit, vente groupée et concurrence
 - [x] Volet 4 : L5 performance et sécurité (limites des tests documentées)
-- [ ] Volet 5 : L6 distribution
+- [x] Volet 5 : L6 distribution (fragmentation, liens, panne et reprise, MongoDB shardé, CAP/PACELC)
 - [ ] Volet 6 : L7 NoSQL
 - [ ] Volet 7 : L8 ADR et rapport
 
@@ -92,4 +114,5 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [L3 - Normalisation](rapport/L3_normalisation.md)
 - [L4 - Fiabilité](rapport/L4_fiabilite.md)
 - [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
+- [L6 - Distribution](rapport/L6_distribution.md)
 - [ADR-01](rapport/ADR-01.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)

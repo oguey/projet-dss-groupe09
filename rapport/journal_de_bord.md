@@ -78,3 +78,69 @@
 - README : ordre d'exécution complété avec les scripts 07 à 20.
 - Le fichier `Complement_ADR_IA_L4_L5.md` a été fusionné dans ce journal, dans ADR-01 et dans la déclaration
   d'usage de l'IA, puis supprimé.
+
+## 09/12/2026 (soir) — relance complète sur un kit neuf, début du L6
+**Ce qui s'est fait :**
+- Base Oracle de Yacine vierge (seul le compte CLUB du kit) : relance de tous les scripts dans
+  l'ordre du README, en SQL*Plus dans le conteneur (00, 00b, 01 à 09, 11, 12 à 15, 16 à 20 ; le 10 se joue à la
+  main). Résultats identiques aux rapports : C1 à C9, 378 202 billets chargés, R4 = 3 459, R8 = 1 521,
+  TEST 1 et TEST 2 réussis, Buffers Q1 2 351 → 4, Q2 2 351 → 65, Q3 3.
+- Scripts 19 et 20 exécutés pour la première fois : 0 surcapacité, 0 écart de compteur ; politique d'audit
+  `CINE09_AUDIT_L5` active, trace SELECT de SYS sur BILLET avec le code retour 0.
+- L6 : scripts 21 (schémas du siège et des trois sites) et 22 (remplissage et contrôles). Complétude,
+  disjonction et reconstruction vérifiées : 0 écart. 93,1 % (Nancy), 94,5 % (Metz) et 93,8 % (Reims) des
+  billets concernent un spectateur rattaché au site de la séance. Les deux scripts ont été rejoués deux fois.
+
+**Problèmes rencontrés :**
+- `ORA-01017: invalid credential or not authorized; logon denied` à la connexion `cine09` dans SQL Developer :
+  le compte n'existait pas sur cette machine (les scripts n'y avaient jamais été lancés).
+- Script 00b lancé en SQL*Plus : aucun des trois GRANT n'est exécuté, sans message d'erreur (l'invite affiche
+  `5` : instruction non terminée). Cause : un commentaire `-- …` après le `;` empêche SQL*Plus de reconnaître
+  la fin de l'instruction. Corrigé en plaçant les commentaires sur leur propre ligne. SQL Developer ne
+  présentait pas le défaut, d'où sa découverte tardive.
+- Script 22, première version : `ORA-28081: Insufficient privileges. The command references a redacted object.`
+  Le masquage du L5 interdit `INSERT … SELECT` depuis SPECTATEUR, même au propriétaire. Corrigé sans ajouter de
+  privilège : lecture en tableaux PL/SQL (BULK COLLECT) puis insertion (FORALL). La même exécution a donné
+  `ORA-01476: divisor is equal to zero` sur le pourcentage de localité (fragments vides) → `NULLIF` ajouté.
+- Script 23 (liens et vues globales du siège) : à travers les trois liens, 20 732 spectateurs, 7 519 séances,
+  378 202 billets ; chiffre d'affaires identique à la base centrale ; requête répartie commandes × billets :
+  1 521 commandes multi-sites, comme R8. Le plan montre une opération REMOTE par site, le filtre
+  `statut = 'CONFIRMEE'` étant exécuté dans chaque site.
+- Erreur de méthode : `SELECT USER FROM dual@lk_nancy` renvoyait `CINE09_SIEGE` (la fonction USER est évaluée
+  localement) → remplacé par `SELECT username FROM user_users@lk_nancy`, qui renvoie bien `CINE09_NANCY`.
+- Script 24 (panne de Metz et reprise). La panne est simulée en redirigeant le lien `lk_metz` vers un service
+  inexistant (`ORA-12514`) : les quatre « bases » partagent la même PDB, on ne peut pas arrêter Metz seule.
+  Pendant la panne, `v_billet_global` échoue en bloc (une branche injoignable suffit) alors que Nancy et Reims
+  répondent à travers leur lien. Le siège sert le dernier chiffre d'affaires connu de Metz, daté. Une commande
+  en ligne passée pendant la panne : le billet de Nancy est écrit dans le site, les deux billets de Metz sont mis
+  en attente au siège. À la reprise, le rejeu écrit l'un (378 204 billets au total, compteur de la séance
+  189 = somme des billets) et rejette l'autre : 3 places demandées, 2 libres. Le contrôle de capacité n'a pu
+  être fait qu'à la reprise. Fin du script : les billets du scénario sont retirés, retour à 378 202.
+  Rejoué trois fois.
+- Première version du script 24 : `PL/SQL: ORA-00904: "SQLERRM": invalid identifier` — SQLERRM n'est pas
+  utilisable dans une instruction SQL (UPDATE), seulement en PL/SQL → passé par une variable. Le dernier SELECT
+  du script ne s'exécutait pas : encore un commentaire après le `;` (même piège que le 00b).
+- Captures A103 à A109 du script 24 dans SQL Developer : la panne échouait d'abord avec
+  `ORA-02080: lien de base de données en cours d'utilisation` puis `ORA-02018`. Les grilles de résultats du
+  script 23, ouvertes dans la même session BDD-siege, gardaient des curseurs sur `lk_metz`. Corrigé en
+  déconnectant puis reconnectant BDD-siege avant de lancer le script (consigne ajoutée dans l'en-tête).
+  Section 0 : le lien est maintenant fermé avant d'être supprimé. Résultats identiques à SQL*Plus.
+- MongoDB shardé (cluster du kit, 3 shards, lancé pour la première fois). Export des 378 202 billets nettoyés
+  (script 25, un document par billet avec sa séance, sans donnée personnelle), chargés dans quatre collections
+  identiques, une par clé candidate, chunks de 1 Mo. Mesures (`nosql/L6_resultats_mesures.txt`) :
+  - répartition des valeurs : Nancy 21,7 %, Metz 46,1 %, Reims 32,2 % ; 20 732 spectateurs, 41 billets au plus
+    pour un même spectateur ; 1,1 % des billets sur les 30 derniers jours ;
+  - `{id_cinema}` : 3 valeurs seulement, chaque site tient dans un chunk indivisible (jumbo) que le balanceur ne
+    déplace pas : 100 % des billets sur un shard (premier essai : 78 % / 22 % / 0 %) ;
+  - `{date_billet}` : réparti (écart 1,07) mais 100 % des ventes récentes sur un seul shard (chunk `MaxKey`) ;
+  - `{id_cinema, id_spectateur}` : réparti (1,11), mais Metz est découpé sur les trois shards (le tableau de bord
+    d'un site interroge 3 shards) et l'historique d'un spectateur aussi ;
+  - `{id_spectateur: hashed}` : réparti (1,06), ventes récentes 34 / 34 / 32 %, historique d'un spectateur sur
+    un seul shard ; seul le tableau de bord d'un site interroge les 3 shards (1 880 documents lus par index).
+  Clé retenue : `{id_spectateur: "hashed"}`.
+- Premier passage des mesures faussé : plus de documents lus (553 811) que de billets. Cause : les copies
+  laissées par les migrations (orphelins, supprimées après 15 min par défaut) et l'absence d'index secondaires.
+  Corrigé : `orphanCleanupDelaySecs` à 0 sur les shards, attente de 0 orphelin, mêmes index sur les quatre
+  collections.
+- Export SQL*Plus : `SP2-0606` en écrivant dans `/scripts` (lecture seule dans le conteneur) → export dans
+  `/tmp` puis `docker cp`.
