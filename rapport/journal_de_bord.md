@@ -163,4 +163,11 @@
   3 sinon ; 22 881 billets (6,0 %) pris dans un autre site que le site de rattachement.
 - Une requête « spectateurs de Metz sur un mois » lisait 171 813 documents (aucun index
   `{site_rattachement, date_billet}`) : retirée des mesures, elle ne correspond à aucun besoin.
+- ADR-01 mis au format imposé (contrainte, tableau des critères, seuil de révision, RGPD en cinq points), sans
+  changer la décision : les mesures des L4, L5 et L6 la confirment. La durée de conservation est fixée
+  (identité 3 ans après le dernier achat, billets anonymisés 10 ans) et le seuil de passage à Redis aussi
+  (attente de verrou > 500 ms au 95e centile, ou > 20 ventes par seconde sur une séance).
+- En écrivant l'effet de la contrainte, constat : 6 % des billets sont stockés dans le site de la séance et non
+  dans celui du spectateur (fragmentation dérivée du L6). Précisé dans les deux ADR : seul l'identifiant part
+  avec le billet, l'identité et l'historique complet restent dans le site de rattachement.
 
