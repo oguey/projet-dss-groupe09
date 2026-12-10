@@ -7,3 +7,6 @@ donnees/*.csv
 ~$*
 .DS_Store
 Thumbs.db
+
+# Rapport final : pages HTML intermédiaires (regénérées par rapport/construire_rapport.py)
+rapport/livrable/*.html

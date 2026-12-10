@@ -131,7 +131,7 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [x] Volet 4 : L5 performance et sécurité (limites des tests documentées)
 - [x] Volet 5 : L6 distribution (fragmentation, liens, panne et reprise, MongoDB shardé, CAP/PACELC)
 - [x] Volet 6 : L7 NoSQL (Neo4j pour la recommandation, Elasticsearch pour la recherche)
-- [ ] Volet 7 : L8 ADR et rapport
+- [x] Volet 7 : L8 ADR et rapport final (`rapport/livrable/rapport_final_groupe09.pdf`)
 
 ### Documentation
 
@@ -142,4 +142,5 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
 - [L6 - Distribution](rapport/L6_distribution.md)
 - [L7 - NoSQL](rapport/L7_nosql.md)
+- [Rapport final](rapport/rapport_final.md) : source ; PDF dans `rapport/livrable/`, produit par `python rapport/construire_rapport.py` puis `rapport/construire_rapport.ps1` (impression par Edge)
 - [ADR-01](rapport/ADR-01.md) · [ADR-02](rapport/ADR-02.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)
