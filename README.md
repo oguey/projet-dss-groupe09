@@ -48,6 +48,10 @@ Pic de trafic : avant-premières.
 | 23 | `sql/23_liens_vues_globales_L6.sql` | cine09_siege / cine09_siege | liens vers les trois sites, vues globales du siège, requête répartie | L6 |
 | 24 | `sql/24_panne_reprise_L6.sql` | cine09_siege / cine09_siege | panne du site de Metz : lecture dégradée, ventes mises en attente, reprise et rejeu | L6 |
 | 25 | `sql/25_export_mongo_L6.sql` | cine09, SQL*Plus | export des billets (avec leur séance) en CSV typé pour MongoDB | L6 |
+| 26 | `sql/26_export_neo4j_L7.sql` | cine09, SQL*Plus | export des séances, des spectateurs de Metz et de leurs billets pour Neo4j | L7 |
+| 27 | `sql/27_recommandation_sql_L7.sql` | cine09 / cine09 | la recommandation de Neo4j écrite en SQL, avec les Buffers | L7 |
+| 28 | `sql/28_export_es_L7.sql` | cine09, SQL*Plus en UTF-8 | export des séances au format `_bulk` d'Elasticsearch | L7 |
+| 29 | `sql/29_recherche_sql_L7.sql` | cine09, SQL*Plus en UTF-8 | la recherche d'Elasticsearch écrite en SQL (LIKE, BINARY_AI, libellé exact) | L7 |
 
 Les scripts 00 à 09, 11 à 15, 21 à 24 s'exécutent en entier (F5 dans SQL Developer, ou `@` dans SQL*Plus).
 Le script 11 est placé avant le 10 : il annule ses ventes de test (ROLLBACK global), alors que le 10 demande des
@@ -67,7 +71,7 @@ MongoDB shardé (L6), cluster du kit (`bdd-kit\2-mongodb-cluster`, 3 shards + ro
 cd C:\bdd-kit\2-mongodb-cluster
 docker compose up -d
 docker compose run --rm init
-docker exec -i oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 @/scripts/groupe_09/25_export_mongo_L6.sql
+docker exec -i oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 "@/scripts/groupe_09/25_export_mongo_L6.sql"
 New-Item -ItemType Directory -Force C:\bdd-kit\donnees\groupe_09
 docker cp oracle-bdd:/tmp/billets_mongo.csv C:\bdd-kit\donnees\groupe_09\
 Copy-Item <dépôt>\nosql\L6_*.js C:\bdd-kit\donnees\groupe_09\
@@ -80,17 +84,38 @@ docker exec mongos mongosh --quiet /donnees/groupe_09/L6_3_zones.js
 ```
 Le dernier script attend la fin du travail du balanceur (quelques minutes) avant de mesurer.
 
+NoSQL (L7), kit `bdd-kit\3-nosql`, un moteur à la fois (arrêter le cluster MongoDB pour libérer la mémoire) :
+```powershell
+cd C:\bdd-kit\2-mongodb-cluster; docker compose stop
+cd C:\bdd-kit\3-nosql; docker compose --profile neo4j up -d
+docker exec -i oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 "@/scripts/groupe_09/26_export_neo4j_L7.sql"
+New-Item -ItemType Directory -Force C:\bdd-kit\donnees\aeroports\groupe_09
+foreach ($f in 'seances','spectateurs','billets') { docker cp "oracle-bdd:/tmp/neo4j_$f.csv" C:\bdd-kit\donnees\aeroports\groupe_09\ }
+Copy-Item <dépôt>\nosql\L7_neo4j_*.cypher C:\bdd-kit\donnees\aeroports\groupe_09\
+docker exec neo4j cypher-shell -f /donnees/groupe_09/L7_neo4j_1_charger.cypher
+docker exec neo4j cypher-shell -f /donnees/groupe_09/L7_neo4j_2_recommander.cypher
+docker exec -i oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 "@/scripts/groupe_09/27_recommandation_sql_L7.sql"
+docker compose --profile neo4j stop; docker compose --profile elasticsearch up -d
+docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 "@/scripts/groupe_09/28_export_es_L7.sql"
+New-Item -ItemType Directory -Force C:\bdd-kit\donnees\films\groupe_09
+docker cp oracle-bdd:/tmp/seances_es.ndjson C:\bdd-kit\donnees\films\groupe_09\
+Copy-Item <dépôt>\nosql\L7_es_* C:\bdd-kit\donnees\films\groupe_09\
+powershell -ExecutionPolicy Bypass -File C:\bdd-kit\donnees\films\groupe_09\L7_es_1_indexer.ps1
+powershell -ExecutionPolicy Bypass -File C:\bdd-kit\donnees\films\groupe_09\L7_es_2_rechercher.ps1
+docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 oracle-bdd sqlplus -s cine09/cine09@//localhost:1521/FREEPDB1 "@/scripts/groupe_09/29_recherche_sql_L7.sql"
+```
+
 Script 10 (concurrence) : ouvrir deux sessions SQL*Plus en CINE09 et suivre les étapes `PREP`, `A`, `B`, `CHECK`,
 `CLEAN`, `FINAL` données en tête du script.
 
 Résultats attendus : valeurs C1 à C9 dans [rapport/00_valeurs_controle.md](rapport/00_valeurs_controle.md) ;
-comptages de chargement et résultats des requêtes dans les rapports L2 à L6 (`rapport/`).
+comptages de chargement et résultats des requêtes dans les rapports L2 à L7 (`rapport/`).
 
 ## Organisation du dépôt
 
 ```
 sql/        scripts Oracle, numérotés dans l'ordre d'exécution
-nosql/      scripts MongoDB, Redis… (L6, L7)
+nosql/      scripts MongoDB (L6), Neo4j et Elasticsearch (L7)
 captures/   captures d'écran de l'annexe (A1, A2…)
 rapport/    textes des livrables, ADR, journal de bord, déclaration d'usage de l'IA
   modele/   source Mocodo du schéma entité-association
@@ -105,7 +130,7 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [x] Volet 3 : L4 fiabilité, triggers, audit, vente groupée et concurrence
 - [x] Volet 4 : L5 performance et sécurité (limites des tests documentées)
 - [x] Volet 5 : L6 distribution (fragmentation, liens, panne et reprise, MongoDB shardé, CAP/PACELC)
-- [ ] Volet 6 : L7 NoSQL
+- [x] Volet 6 : L7 NoSQL (Neo4j pour la recommandation, Elasticsearch pour la recherche)
 - [ ] Volet 7 : L8 ADR et rapport
 
 ### Documentation
@@ -116,4 +141,5 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [L4 - Fiabilité](rapport/L4_fiabilite.md)
 - [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
 - [L6 - Distribution](rapport/L6_distribution.md)
+- [L7 - NoSQL](rapport/L7_nosql.md)
 - [ADR-01](rapport/ADR-01.md) · [ADR-02](rapport/ADR-02.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)

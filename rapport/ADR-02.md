@@ -13,8 +13,9 @@ les jointures. Volumes (export de la base nettoyée, script 25) : **378 202 bill
 de rattachement. Pic : les avant-premières (16 042 ventes le 11/02/2026).
 
 **Contrainte imposée** (retenue par le groupe, aucune n'ayant été attribuée) : *les données personnelles d'un
-spectateur ne doivent jamais quitter son site de rattachement.* L'historique d'achat, rattaché à un identifiant
-de spectateur, est une donnée personnelle.
+spectateur ne doivent jamais quitter son site de rattachement.* L'historique d'achat complet d'un spectateur,
+rattaché à son identifiant, est une donnée personnelle : il ne doit être rassemblé que dans ce site. Le billet
+isolé pris dans un autre cinéma reste dans le site de la séance, qui en a besoin pour sa capacité (ADR-01).
 
 ## 2. Options envisagées
 
@@ -27,7 +28,7 @@ de spectateur, est une donnée personnelle.
 
 | Critère | A · haché | B · zones par site | C · site de la séance | D · Oracle fragmenté |
 |---|---|---|---|---|
-| Contrainte de localisation | −− (spectateurs dispersés sur les 3 shards) | ++ (0 billet hors de sa zone) | − (6 % des billets rangés hors du site du spectateur) | ++ (fragment par site, L6) |
+| Contrainte de localisation | −− (spectateurs dispersés sur les 3 shards) | ++ (0 billet hors de sa zone) | + (comme Oracle : 6 % des billets rangés dans le site de la séance) | + (identité dans le site de rattachement ; 6 % des billets rangés dans le site de la séance, avec le seul identifiant) |
 | Cohérence | + (`w: majority`, un document par billet) | + (idem) | + (idem) | ++ (transactions, compteur ADR-01) |
 | Disponibilité | + (panne d'un shard : un tiers des spectateurs) | + (panne d'un shard : les spectateurs d'un seul site) | − (tout sur un shard, chunks *jumbo*) | + (panne de site isolée, L6 § 3) |
 | Latence (historique) | ++ (1 shard, 41 lus) | ++ (1 shard, 41 lus, si le site est connu) | + (1 shard par site visité) | − (jointure BILLET–SEANCE, multi-sites par liens) |

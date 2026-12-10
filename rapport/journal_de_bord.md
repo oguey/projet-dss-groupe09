@@ -163,4 +163,32 @@
   3 sinon ; 22 881 billets (6,0 %) pris dans un autre site que le site de rattachement.
 - Une requête « spectateurs de Metz sur un mois » lisait 171 813 documents (aucun index
   `{site_rattachement, date_billet}`) : retirée des mesures, elle ne correspond à aucun besoin.
+- ADR-01 mis au format imposé (contrainte, tableau des critères, seuil de révision, RGPD en cinq points), sans
+  changer la décision : les mesures des L4, L5 et L6 la confirment. La durée de conservation est fixée
+  (identité 3 ans après le dernier achat, billets anonymisés 10 ans) et le seuil de passage à Redis aussi
+  (attente de verrou > 500 ms au 95e centile, ou > 20 ventes par seconde sur une séance).
+- En écrivant l'effet de la contrainte, constat : 6 % des billets sont stockés dans le site de la séance et non
+  dans celui du spectateur (fragmentation dérivée du L6). Précisé dans les deux ADR : seul l'identifiant part
+  avec le billet, l'identité et l'historique complet restent dans le site de rattachement.
+
+## 10/12/2026 — L7 NoSQL : Neo4j et Elasticsearch
+
+- Mémoire de Docker limitée à 3,8 Go (Oracle en prend 2) : cluster MongoDB arrêté (`docker compose stop`,
+  volumes conservés), puis un moteur du kit à la fois.
+- Neo4j : graphe du seul site de Metz (contrainte de localisation). 157 895 relations `A_VU` pour 158 289
+  billets confirmés : les doublons spectateur/séance sont réunis par `MERGE`. Recommandation du spectateur 1195 :
+  10 séances, 10 159 db hits, 76 à 288 ms à chaud, 2,4 s au premier passage.
+- La même règle en SQL (script 27) donne exactement les mêmes 10 séances : 2 063 Buffers, 0,19 à 0,22 s à chaud,
+  2,07 s juste après le chargement Neo4j (cache vidé).
+- Export SQL*Plus lancé depuis Git Bash : bloqué sans `EXIT` final (même cause que le script 25) ; `EXIT` mis dans
+  les scripts 26 à 29.
+- Elasticsearch : premier export `_bulk` avec une ligne vide entre chaque enregistrement (séparateur de SQL*Plus)
+  → `SET RECSEP OFF`. Accents illisibles dans `_analyze` (« premiÃ¨re ») : les scripts PowerShell 5.1 sans BOM
+  sont lus en ANSI → enregistrés en UTF-8 avec BOM.
+- La saisie « avant premiere a metz » ne trouvait rien : « a » n'est pas un mot vide français (« à » l'est) et
+  le filtre des mots vides passait après le retrait des accents. Ordre corrigé ; saisie finale « avant
+  premiere » : 38 séances (Nancy 17, Metz 15, Reims 6), 57 à 206 ms.
+- La même recherche en SQL : 0 avec `LIKE`, 0 avec `COLLATE BINARY_AI` (le tiret reste), 38 avec le libellé
+  exact, en 75 Buffers et 0,01 s.
+- Captures A113 à A120 prises dans une console PowerShell (fichier de requête affiché, commande, résultat).
 

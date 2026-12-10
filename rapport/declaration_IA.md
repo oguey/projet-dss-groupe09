@@ -5,7 +5,8 @@
 | Claude (Anthropic) | analyse des défauts des CSV ; rédaction des scripts 00 à 02 ; requêtes C1 à C9 | requêtes C1 à C9, vérifiées par un calcul indépendant puis sous Oracle | cas 1 à 3 ci-dessous |
 | ChatGPT (OpenAI) | conception et rédaction des scripts SQL et PL/SQL du L4 et du L5 ; commandes Docker et Git ; lecture des plans d'exécution ; documentation L4/L5 | scripts 07 à 20 après exécution dans Oracle ; les mesures et résultats rapportés sont ceux observés dans SQL*Plus, aucun n'est inventé | cas 4 à 8 ci-dessous |
 | Claude (Anthropic) | mise en forme du rapport : tableau C1 à C9, ordre d'exécution du README, fusion des notes L4/L5 dans le journal et ADR-01 | tableau C1 à C9, après recalcul indépendant des neuf valeurs sur les CSV (identiques aux captures A1 à A9) | relecture des messages d'erreur reportés dans le journal par rapport aux scripts |
-| Claude (Anthropic) | L6 : rédaction des scripts 21 à 25 et des scripts MongoDB `nosql/L6_*.js` ; exécution dans SQL Developer et SQL*Plus pour les captures A94 à A109, et des scripts 19 et 20 pour les captures A110 à A112 ; rédaction du rapport L6 et de l'ADR-02 | scripts après exécution ; chaque chiffre du rapport L6 est relevé dans une sortie d'exécution (captures, `nosql/L6_resultats_mesures.txt`, `nosql/L6_resultats_zones.txt`) | cas 9 à 14 ci-dessous |
+| Claude (Anthropic) | L6 : rédaction des scripts 21 à 25 et des scripts MongoDB `nosql/L6_*.js` ; exécution dans SQL Developer et SQL*Plus pour les captures A94 à A109, et des scripts 19 et 20 pour les captures A110 à A112 ; rédaction du rapport L6, de l'ADR-02 et de la mise au format de l'ADR-01 | scripts après exécution ; chaque chiffre du rapport L6 est relevé dans une sortie d'exécution (captures, `nosql/L6_resultats_mesures.txt`, `nosql/L6_resultats_zones.txt`) | cas 9 à 14 ci-dessous |
+| Claude (Anthropic) | L7 : choix des deux besoins et des moteurs, scripts 26 à 29 et `nosql/L7_*`, exécution, captures A113 à A120, rapport L7 | résultats identiques entre chaque moteur et sa version SQL, vérifiés avant d'écrire le rapport ; chiffres relevés dans les sorties | cas 15 ci-dessous |
 
 Les résultats non observés (profils autres que Nancy non testés individuellement) ne sont pas présentés comme
 validés. Les scripts 19 et 20 ont été exécutés le 09/12/2026 lors de la relance complète sur un kit neuf ; leurs
@@ -49,3 +50,7 @@ ChatGPT).
     tableau des critères, pas de contrainte imposée, RGPD incomplet), et la clé choisie violait la contrainte
     retenue ensuite. Détecté en relisant le guide ; ADR réécrit au format, avec une mesure supplémentaire
     (`nosql/L6_3_zones.js`).
+15. **Elasticsearch** : la première requête (« avant premiere a metz ») ne trouvait aucune séance. L'IA avait
+    supposé « a » mot vide et placé le filtre des mots vides après le retrait des accents. Détecté par le
+    résultat nul, puis par `_analyze` ; ordre des filtres corrigé et saisie revue.
+
