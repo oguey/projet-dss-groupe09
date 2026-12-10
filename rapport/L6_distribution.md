@@ -100,7 +100,8 @@ documents.
 
 **Méthode.**
 - Cluster du kit : 3 shards (replica sets d'un nœud) et un routeur `mongos`.
-- Les mêmes billets sont chargés dans quatre collections, une par clé candidate.
+- Les mêmes billets sont chargés dans quatre collections, une par clé candidate (une cinquième, par zones,
+  ensuite pour l'ADR-02).
 - Mêmes index secondaires partout (`id_spectateur` ; `id_cinema, date_billet`).
 - Chunks de 1 Mo : la collection fait 77 Mo de données et tiendrait dans un seul chunk à la taille par
   défaut.
@@ -121,20 +122,34 @@ documents.
 | `{id_cinema: 1, id_spectateur: 1}` | 31,9 / 32,6 / 35,5 % | 1,11 | 33 / 37 / 30 % | 3 shards | 3 shards |
 | **`{id_spectateur: "hashed"}`** | **33,6 / 32,3 / 34,2 %** | **1,06** | **34 / 34 / 32 %** | **1 shard (41 documents lus)** | 3 shards (1 880 documents lus) |
 
-**Clé retenue : `{id_spectateur: "hashed"}`** (décision détaillée dans l'[ADR-02](ADR-02.md)).
+**Sans contrainte de localisation, la meilleure clé mesurée est `{id_spectateur: "hashed"}`.**
 - **`{id_cinema}` est écartée par la mesure.** Chaque site ne forme qu'un chunk, impossible à découper puisque
   toutes ses lignes ont la même valeur de clé. Le balanceur marque ces chunks *jumbo* et ne les déplace pas :
-  toute la collection est restée sur un shard. Un premier essai donnait 78 / 22 / 0 %. Même équilibrée au mieux
-  (un site par shard), la répartition reproduirait les 46 / 32 / 22 % des sites.
+  toute la collection est restée sur un shard. Un premier essai donnait 78 / 22 / 0 %.
 - **`{date_billet}` est écartée.** La clé est croissante : toutes les ventes du moment vont dans le dernier chunk,
   donc sur un seul shard.
 - **`{id_cinema, id_spectateur}` équilibre les données,** mais le balanceur découpe Metz sur les trois shards :
   l'activité d'un site n'est plus ciblée. Le billet est rangé sous le site de la séance, pas sous le site de
   rattachement du spectateur, donc l'historique d'un spectateur interroge aussi les trois shards.
-- **Le hachage de `id_spectateur`** répartit à la fois les données et les écritures. La requête du besoin,
-  l'historique d'un spectateur, ne touche qu'un shard.
-- **Coût accepté :** l'activité d'un site interroge les trois shards. Elle reste servie par Oracle, fragmenté par
-  site (§ 1), et ne lit ici que 1 880 documents par index.
+- **Le hachage de `id_spectateur`** répartit à la fois les données (écart 1,06) et les écritures. L'historique
+  d'un spectateur ne touche qu'un shard.
+
+**Clé retenue : `{site_rattachement: 1, id_spectateur: 1}`, une zone par site** (ADR-02). La contrainte retenue
+par le groupe interdit que les données personnelles d'un spectateur quittent son site de rattachement : le
+hachage, qui disperse les spectateurs, est donc écarté. Une cinquième collection, `billets_zone`, a été mesurée
+(`nosql/L6_3_zones.js`, sortie dans `nosql/L6_resultats_zones.txt`) :
+
+| Mesure | `billets_zone` (zones) | `billets_spect_hash` |
+|---|---|---|
+| Billets hors du shard de leur site de rattachement (lecture directe des shards) | **0** | sans objet |
+| Documents par shard | 22,3 / 45,4 / 32,2 % (Nancy, Metz, Reims) | 33,6 / 32,3 / 34,2 % |
+| Écart max/min | 2,03 | 1,06 |
+| Ventes des 30 derniers jours | 26,8 / 45,9 / 27,3 % | 33,6 / 32,3 / 34,1 % |
+| Historique du spectateur 1195, site donné | 1 shard, 41 lus | 1 shard, 41 lus |
+| Historique sans le site | 3 shards, 41 lus | 1 shard, 41 lus |
+
+Le déséquilibre (Metz porte 45 % des billets) est le prix de la contrainte. L'activité d'un site interroge les
+trois shards dans les deux cas : elle reste servie par Oracle, fragmenté par site (§ 1).
 
 ## 5. Classement CAP / PACELC
 
@@ -176,4 +191,5 @@ pour les vues consolidées et pour les capacités des séances, que la reprise r
 | A98 à A102 | liens, volumes par les vues globales, CA par site, requête répartie, plan `REMOTE` |
 | A103 à A109 | panne de Metz : état de référence, échec de la vue globale, autres sites, lecture dégradée, vente en attente, rejeu, cohérence après reprise |
 
-Les mesures MongoDB sont la sortie texte de `L6_2_mesurer.js` (`nosql/L6_resultats_mesures.txt`).
+Les mesures MongoDB sont les sorties texte de `L6_2_mesurer.js` (`nosql/L6_resultats_mesures.txt`) et de
+`L6_3_zones.js` (`nosql/L6_resultats_zones.txt`).

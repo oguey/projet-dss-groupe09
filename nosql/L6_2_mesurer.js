@@ -1,6 +1,6 @@
 // =====================================================================
 // Projet Data Storage Systems · groupe 09 · Cinéma indépendant
-// L6 · MongoDB shardé · 2/2 : mesures pour choisir la clé de sharding
+// L6 · MongoDB shardé · 2/3 : mesures pour choisir la clé de sharding
 //
 //   docker exec mongos mongosh --quiet /donnees/groupe_09/L6_2_mesurer.js
 //
