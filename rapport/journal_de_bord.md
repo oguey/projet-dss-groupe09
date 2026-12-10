@@ -144,3 +144,23 @@
   collections.
 - Export SQL*Plus : `SP2-0606` en écrivant dans `/scripts` (lecture seule dans le conteneur) → export dans
   `/tmp` puis `docker cp`.
+
+## 10/12/2026 — ADR-02 : contrainte imposée et zones
+
+- Le format imposé des ADR (guide « Projet — Rédiger vos ADR ») exige une contrainte imposée dans chaque ADR.
+  Aucune n'est attribuée au groupe : rien dans le sujet, le guide, le dossier `projet` du Teams du cours
+  (`Groupes_projet.xlsx` ne donne que les membres) ni les publications du canal. Contrainte retenue par le
+  groupe : les données personnelles d'un spectateur ne quittent jamais son site de rattachement.
+- Cette contrainte écarte la clé hachée choisie la veille (elle disperse les spectateurs sur les trois shards).
+  L'ADR-02 est révisé en gardant la trace de la première décision.
+- Script 25 : ajout du site de rattachement du spectateur (`spectateur.id_cinema`) à l'export. L'export lancé
+  depuis Git Bash restait bloqué : sans `EXIT` final, SQL*Plus attendait la suite sur l'entrée standard
+  (`docker exec -i`). `EXIT` ajouté en fin de script.
+- Collection `billets_zone`, clé `{site_rattachement, id_spectateur}`, zones NANCY, METZ, REIMS épinglées sur
+  shard1, shard2, shard3, plages posées avant `shardCollection`. Mesures (`nosql/L6_resultats_zones.txt`) :
+  0 billet hors du shard de son site (lecture directe de chaque shard) ; 84 493 / 171 813 / 121 896 billets,
+  écart 2,03 (1,06 pour la clé hachée) ; historique d'un spectateur sur 1 shard si le site est donné,
+  3 sinon ; 22 881 billets (6,0 %) pris dans un autre site que le site de rattachement.
+- Une requête « spectateurs de Metz sur un mois » lisait 171 813 documents (aucun index
+  `{site_rattachement, date_billet}`) : retirée des mesures, elle ne correspond à aucun besoin.
+

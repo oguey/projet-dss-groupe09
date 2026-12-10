@@ -72,10 +72,11 @@ New-Item -ItemType Directory -Force C:\bdd-kit\donnees\groupe_09
 docker cp oracle-bdd:/tmp/billets_mongo.csv C:\bdd-kit\donnees\groupe_09\
 Copy-Item <dépôt>\nosql\L6_*.js C:\bdd-kit\donnees\groupe_09\
 docker exec mongos mongosh --quiet /donnees/groupe_09/L6_1_preparer.js
-foreach ($c in 'billets_brut','billets_site','billets_spect_hash','billets_site_spect','billets_date') {
+foreach ($c in 'billets_brut','billets_site','billets_spect_hash','billets_site_spect','billets_date','billets_zone') {
   docker exec mongos mongoimport --quiet --db cinema09 --collection $c --type csv --headerline `
     --columnsHaveTypes --ignoreBlanks --file /donnees/groupe_09/billets_mongo.csv }
 docker exec mongos mongosh --quiet /donnees/groupe_09/L6_2_mesurer.js
+docker exec mongos mongosh --quiet /donnees/groupe_09/L6_3_zones.js
 ```
 Le dernier script attend la fin du travail du balanceur (quelques minutes) avant de mesurer.
 
@@ -115,4 +116,4 @@ donnees/    emplacement prévu des CSV (non versionnés)
 - [L4 - Fiabilité](rapport/L4_fiabilite.md)
 - [L5 - Performance et sécurité](rapport/L5_performance_securite.md)
 - [L6 - Distribution](rapport/L6_distribution.md)
-- [ADR-01](rapport/ADR-01.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)
+- [ADR-01](rapport/ADR-01.md) · [ADR-02](rapport/ADR-02.md) · [Journal de bord](rapport/journal_de_bord.md) · [Déclaration d'usage de l'IA](rapport/declaration_IA.md)

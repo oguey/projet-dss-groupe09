@@ -1,0 +1,22 @@
+# Sortie de nosql/L6_3_zones.js, 10/12/2026 (cluster du kit : 3 shards, une zone par site)
+Balanceur conforme apres 0 s ; orphelins : 0
+
+=== 1. Billets stockes sur chaque shard, par site de rattachement du spectateur
+  shard1-rs : Nancy 84493
+  shard2-rs : Metz 171813
+  shard3-rs : Reims 121896
+  billets hors du shard de leur site de rattachement : 0 (attendu 0)
+  billets pris dans un autre site que le site de rattachement : 22881 (  6.0 %), ranges dans la zone du spectateur
+
+=== 2. Repartition entre les shards
+  billets_zone        shard1-rs 84493 ( 22.3 %)  shard2-rs 171813 ( 45.4 %)  shard3-rs 121896 ( 32.2 %)  max/min = 2.03
+  billets_spect_hash  shard1-rs 126936 ( 33.6 %)  shard2-rs 122023 ( 32.3 %)  shard3-rs 129243 ( 34.2 %)  max/min = 1.06
+
+=== 3. Shards interroges (spectateur 1195, rattache a Metz ; mois a partir du 2026-12-01)
+  historique, site connu     billets_zone: 1 shard(s),     41 lus   billets_spect_hash: 1 shard(s),     41 lus
+  historique, site inconnu   billets_zone: 3 shard(s),     41 lus   billets_spect_hash: 1 shard(s),     41 lus
+  seances de Metz, mois      billets_zone: 3 shard(s),   1880 lus   billets_spect_hash: 3 shard(s),   1880 lus
+
+=== 4. Billets des 30 derniers jours par shard
+  billets_zone        shard1-rs  1076 ( 26.8 %)  shard2-rs  1845 ( 45.9 %)  shard3-rs  1098 ( 27.3 %)
+  billets_spect_hash  shard1-rs  1349 ( 33.6 %)  shard2-rs  1298 ( 32.3 %)  shard3-rs  1372 ( 34.1 %)
