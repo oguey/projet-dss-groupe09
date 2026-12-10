@@ -1,0 +1,22 @@
+{
+  "query": {
+    "bool": {
+      "must": [
+        { "multi_match": { "query": "avant premiere",
+                           "fields": ["titre", "categorie", "ville"],
+                           "type": "cross_fields", "operator": "and" } }
+      ],
+      "filter": [
+        { "range": { "debut": { "gte": "2026-12-10T00:00:00", "lt": "2027-01-01T00:00:00" } } },
+        { "range": { "places_libres": { "gt": 0 } } }
+      ]
+    }
+  },
+  "sort": [ { "debut": "asc" } ],
+  "size": 5,
+  "_source": ["titre", "cinema", "debut", "prix", "places_libres"],
+  "aggs": {
+    "par_ville":     { "terms": { "field": "ville.brut" } },
+    "par_categorie": { "terms": { "field": "categorie.brut" } }
+  }
+}

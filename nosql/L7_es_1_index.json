@@ -1,0 +1,36 @@
+{
+  "settings": {
+    "number_of_shards": 1, "number_of_replicas": 0,
+    "analysis": {
+      "filter": {
+        "elision_fr": { "type": "elision", "articles_case": true,
+                        "articles": ["l", "d", "j", "qu", "n", "s", "c", "t", "m"] },
+        "mots_vides_fr": { "type": "stop", "stopwords": "_french_" },
+        "racine_fr": { "type": "stemmer", "language": "light_french" }
+      },
+      "analyzer": {
+        "francais_sans_accent": {
+          "tokenizer": "standard",
+          "filter": ["elision_fr", "lowercase", "mots_vides_fr", "asciifolding", "racine_fr"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id_seance":      { "type": "integer" },
+      "titre":          { "type": "text", "analyzer": "francais_sans_accent" },
+      "categorie":      { "type": "text", "analyzer": "francais_sans_accent",
+                          "fields": { "brut": { "type": "keyword" } } },
+      "code_categorie": { "type": "keyword" },
+      "cinema":         { "type": "keyword" },
+      "ville":          { "type": "text", "analyzer": "francais_sans_accent",
+                          "fields": { "brut": { "type": "keyword" } } },
+      "debut":          { "type": "date" },
+      "duree_minutes":  { "type": "integer" },
+      "prix":           { "type": "float" },
+      "capacite":       { "type": "integer" },
+      "places_libres":  { "type": "integer" }
+    }
+  }
+}
