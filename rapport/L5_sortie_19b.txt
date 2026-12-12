@@ -1,0 +1,227 @@
+
+Session altered.
+
+=== 1. PREREQUIS ===
+
+PL/SQL procedure successfully completed.
+
+=== 2. VALEURS ATTENDUES (calculees en SYS, non soumis a la VPD) ===
+
+ NB_CINEMA  NB_SEANCE  NB_BILLET      NB_MV   NB_AUDIT
+---------- ---------- ---------- ---------- ----------
+     4     7519      378202     72         0
+
+
+NB_SEANCE_2 NB_SEANCE_3 NB_SEANCE_4
+----------- ----------- -----------
+       1621       3467        2431
+
+
+NB_BILLET_2 NB_BILLET_3 NB_BILLET_4
+----------- ----------- -----------
+      81956     174439      121807
+
+
+DEBUT_TESTS
+-------------------
+2026-12-12 13:59:31
+
+=== 3. OUVERTURE TEMPORAIRE (proxy a travers CINE09) ===
+
+PL/SQL procedure successfully completed.
+
+=== 4. TESTS PAR COMPTE ===
+--- CINE09_DIRECTION (proxy : CINE09, site : tous / aucun)
+  OK    SELECT CINEMA              4
+  OK    SELECT SEANCE              7519
+  OK    SELECT BILLET              378202
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      72
+  OK    SELECT JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    UPDATE SEANCE              refus
+                      ORA-41900
+  OK    DELETE BILLET              refus
+                      ORA-41900
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_DIRECTION : 10 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+--- CINE09_RESP_NANCY (proxy : CINE09, site : 2)
+  OK    SELECT CINEMA              1
+  OK    SELECT SEANCE              1621
+  OK    SELECT BILLET              81956
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      refus
+                      ORA-00942
+  OK    SELECT JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    SEANCE hors site          0
+  OK    BILLET hors site          0
+  OK    UPDATE SEANCE              refus
+                      ORA-41900
+  OK    DELETE BILLET              refus
+                      ORA-41900
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_RESP_NANCY : 12 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+--- CINE09_RESP_METZ (proxy : CINE09, site : 3)
+  OK    SELECT CINEMA              1
+  OK    SELECT SEANCE              3467
+  OK    SELECT BILLET              174439
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      refus
+                      ORA-00942
+  OK    SELECT JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    SEANCE hors site          0
+  OK    BILLET hors site          0
+  OK    UPDATE SEANCE              refus
+                      ORA-41900
+  OK    DELETE BILLET              refus
+                      ORA-41900
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_RESP_METZ : 12 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+--- CINE09_RESP_REIMS (proxy : CINE09, site : 4)
+  OK    SELECT CINEMA              1
+  OK    SELECT SEANCE              2431
+  OK    SELECT BILLET              121807
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      refus
+                      ORA-00942
+  OK    SELECT JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    SEANCE hors site          0
+  OK    BILLET hors site          0
+  OK    UPDATE SEANCE              refus
+                      ORA-41900
+  OK    DELETE BILLET              refus
+                      ORA-41900
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_RESP_REIMS : 12 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+--- CINE09_GUICHET_NANCY (proxy : CINE09, site : 2)
+  OK    SELECT CINEMA              1
+  OK    SELECT SEANCE              1621
+  OK    SELECT BILLET              refus
+                      ORA-00942
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      refus
+                      ORA-00942
+  OK    SELECT JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    SEANCE hors site          0
+  OK    BILLET hors site          refus
+                      ORA-00942
+  OK    UPDATE SEANCE              refus
+                      ORA-41900
+  OK    DELETE BILLET              refus
+                      ORA-00942
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-00942
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_GUICHET_NANCY : 12 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+--- CINE09_AUDITEUR (proxy : CINE09, site : tous / aucun)
+  OK    SELECT CINEMA              refus
+                      ORA-00942
+  OK    SELECT SEANCE              refus
+                      ORA-00942
+  OK    SELECT BILLET              refus
+                      ORA-00942
+  OK    SELECT SPECTATEUR          refus
+                      ORA-00942
+  OK    SELECT MV_CA_MENSUEL_SITE      refus
+                      ORA-00942
+  OK    SELECT JOURNAL_AUDIT          0
+  OK    UPDATE SEANCE              refus
+                      ORA-00942
+  OK    DELETE BILLET              refus
+                      ORA-00942
+  OK    UPDATE JOURNAL_AUDIT          refus
+                      ORA-41900
+  OK    PKG_VENTE_GROUPEE visible      0
+BILAN CINE09_AUDITEUR : 10 OK, 0 ECHEC
+
+PL/SQL procedure successfully completed.
+
+=== 5. FERMETURE : retrait du proxy, comptes reverrouilles ===
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+
+USERNAME         ACCOUNT_STATUS       AUTHENTICATION_
+------------------------ -------------------- ---------------
+CINE09_AUDITEUR      LOCKED           NONE
+CINE09_DIRECTION     LOCKED           NONE
+CINE09_GUICHET_NANCY     LOCKED           NONE
+CINE09_RESP_METZ     LOCKED           NONE
+CINE09_RESP_NANCY     LOCKED           NONE
+CINE09_RESP_REIMS     LOCKED           NONE
+
+6 rows selected.
+
+Droits de proxy restants (attendu 0) :
+
+  NB_PROXY
+----------
+     0
+
+=== 6. TRACES DE L'AUDIT UNIFIE PENDANT LES TESTS ===
+
+DBUSERNAME           DBPROXY_US ACTION_NAM OBJECT_NAME  RETURN_CODE          NB
+---------------------- ---------- ---------- ------------ ----------- ----------
+CINE09_AUDITEUR        CINE09      DELETE     BILLET         2004           1
+CINE09_AUDITEUR        CINE09      SELECT     BILLET         2004           1
+CINE09_AUDITEUR        CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_AUDITEUR        CINE09      UPDATE     SEANCE         2004           1
+CINE09_DIRECTION       CINE09      DELETE     BILLET         2004           1
+CINE09_DIRECTION       CINE09      SELECT     BILLET            0           1
+CINE09_DIRECTION       CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_DIRECTION       CINE09      UPDATE     SEANCE         2004           1
+CINE09_GUICHET_NANCY   CINE09      DELETE     BILLET         2004           1
+CINE09_GUICHET_NANCY   CINE09      SELECT     BILLET         2004           2
+CINE09_GUICHET_NANCY   CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_GUICHET_NANCY   CINE09      UPDATE     SEANCE         2004           1
+CINE09_RESP_METZ       CINE09      DELETE     BILLET         2004           1
+CINE09_RESP_METZ       CINE09      SELECT     BILLET            0           2
+CINE09_RESP_METZ       CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_RESP_METZ       CINE09      UPDATE     SEANCE         2004           1
+CINE09_RESP_NANCY      CINE09      DELETE     BILLET         2004           1
+CINE09_RESP_NANCY      CINE09      SELECT     BILLET            0           2
+CINE09_RESP_NANCY      CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_RESP_NANCY      CINE09      UPDATE     SEANCE         2004           1
+CINE09_RESP_REIMS      CINE09      DELETE     BILLET         2004           1
+CINE09_RESP_REIMS      CINE09      SELECT     BILLET            0           2
+CINE09_RESP_REIMS      CINE09      SELECT     SPECTATEUR      2004           1
+CINE09_RESP_REIMS      CINE09      UPDATE     SEANCE         2004           1
+
+24 rows selected.
+
+=== FIN : chaque compte doit afficher BILAN ... 0 ECHEC ===

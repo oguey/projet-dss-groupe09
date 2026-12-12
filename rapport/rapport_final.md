@@ -112,15 +112,16 @@ L'ordre des verrous réduit le risque d'interblocage entre deux ventes groupées
 Les clés étrangères n'étaient volontairement pas indexées au L1 pour mesurer l'effet des index. Les gains sont
 des lectures logiques, pas des temps garantis ; chaque index coûte à l'écriture.
 
-| Sécurité (scripts 16 à 20) | Vérifié avec le compte du responsable de Nancy (A77 à A93, A110 à A112) |
+| Sécurité (scripts 16 à 20, 19b) | Vérifié avec le compte de Nancy (A77 à A93, A110 à A112), puis les six comptes (19b) |
 |---|---|
 | 4 rôles, 6 comptes, moindre privilège | aucune écriture directe : `UPDATE SEANCE` refusé ; journal d'audit invisible (ORA-00942) |
-| VPD par site sur CINEMA, SEANCE, BILLET, SPECTATEUR | Nancy voit 1 621 séances, 81 956 billets, 0 hors Nancy |
+| VPD par site sur CINEMA, SEANCE, BILLET, SPECTATEUR | Nancy 1 621 séances / 81 956 billets, Metz 3 467 / 174 439, Reims 2 431 / 121 807 ; 0 hors site |
 | Data Redaction | e-mail et téléphone masqués pour tout compte autre que le propriétaire |
 | Audit unifié `CINE09_AUDIT_L5` | lecture de BILLET par SYS tracée |
 
 La VPD filtre par `SESSION_USER` et refuse par défaut : un compte inconnu ne voit rien. Les tests faits en SYS ne
-prouvent rien (compte exempté) ; seul le compte de Nancy a été testé individuellement.
+prouvent rien (compte exempté) ; les six comptes ont été testés individuellement par proxy (script 19b : 68 contrôles,
+0 échec, comptes reverrouillés).
 
 ## L6 — Distribution
 

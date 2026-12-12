@@ -42,6 +42,7 @@ Pic de trafic : avant-premières.
 | 17 | `sql/17_vpd_L5.sql` | sys as sysdba (FREEPDB1) | quatre politiques VPD (filtrage par site) | L5 |
 | 18 | `sql/18_data_redaction_L5.sql` | sys as sysdba (FREEPDB1) | masquage de l'e-mail et du téléphone des spectateurs | L5 |
 | 19 | `sql/19_tests_securite_L5.sql` | sys as sysdba (FREEPDB1) | contrôle final : comptes, droits, politiques ; reverrouille le compte Nancy | L5 |
+| 19b | `sql/19b_tests_profils_L5.sql` | sys as sysdba, **SQL*Plus** | tests des six comptes par proxy (lecture filtrée, refus, écritures interdites) ; appelle `19c_verif_profil_L5.sql` | L5 |
 | 20 | `sql/20_audit_L5.sql` | sys as sysdba (FREEPDB1) | politique d'audit unifié `CINE09_AUDIT_L5` | L5 |
 | 21 | `sql/21_sites_L6.sql` | system / oracle (FREEPDB1) | comptes et tables du siège et des trois sites (`CINE09_SIEGE`, `_NANCY`, `_METZ`, `_REIMS`) | L6 |
 | 22 | `sql/22_fragmentation_L6.sql` | cine09 / cine09 | remplissage des fragments ; contrôles de complétude, disjonction, reconstruction | L6 |
@@ -62,7 +63,7 @@ Scripts exécutés en SYS (00b, 16 à 20) : copier les scripts dans `bdd-kit\1-o
 docker exec -it oracle-bdd sqlplus sys/oracle@localhost:1521/FREEPDB1 as sysdba
 SQL> @/scripts/groupe_09/00b_droits_sys.sql
 ```
-(même commande avec `16_roles_utilisateurs_L5.sql`, etc.). Aucun mot de passe de compte de test n'est versionné :
+(même commande avec `16_roles_utilisateurs_L5.sql`, etc. ; pour `19b`, copier aussi `19c_verif_profil_L5.sql`). Aucun mot de passe de compte de test n'est versionné :
 les tests avec le compte `CINE09_RESP_NANCY`, faits entre les scripts 18 et 19, sont décrits dans
 `rapport/L5_performance_securite.md` (§ 4).
 

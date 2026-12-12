@@ -61,7 +61,28 @@ REDACT_CONTACT_L5 : FULL REDACTION sur SPECTATEUR.EMAIL et TELEPHONE, active, ex
 | Spectateur 3 (coordonnées renseignées vérifiées en SYS sans les afficher) | EMAIL et TELEPHONE masqués |
 | REVOKE du droit temporaire en SYS | Revoke succeeded |
 
-Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce compte est privilégié. Les cinq autres comptes n'ont pas été testés individuellement dans les captures disponibles. La lecture après REVOKE avec Nancy n'a pas été rejouée. Le journal applicatif L4 est déjà testé ; le script 20 ajoute l'audit unifié Oracle.
+Les tests avec SYS ne constituent pas une preuve de VPD ou de masquage, car ce compte est privilégié.
+
+Les six comptes ont ensuite été testés individuellement par le script 19b (12/12/2026, schéma reconstruit par les
+scripts 00 à 05, 07 à 09, 13, 15 à 20 ; sortie complète dans `L5_sortie_19b.txt`). Les comptes n'ayant pas de mot
+de passe, la connexion se fait par proxy à travers CINE09 : SESSION_USER est le compte testé, donc la VPD et le
+masquage s'appliquent. Le droit de proxy et le déverrouillage sont retirés en fin de script.
+
+| Compte | CINEMA | SEANCE | BILLET | MV CA | JOURNAL_AUDIT | Hors site | Écritures | Bilan |
+|---|---|---|---|---|---|---|---|---|
+| DIRECTION | 4 | 7 519 | 378 202 | 72 | refus | — | refus | 10 OK |
+| RESP_NANCY | 1 | 1 621 | 81 956 | refus | refus | 0 / 0 | refus | 12 OK |
+| RESP_METZ | 1 | 3 467 | 174 439 | refus | refus | 0 / 0 | refus | 12 OK |
+| RESP_REIMS | 1 | 2 431 | 121 807 | refus | refus | 0 / 0 | refus | 12 OK |
+| GUICHET_NANCY | 1 | 1 621 | refus | refus | refus | 0 / refus | refus | 12 OK |
+| AUDITEUR | refus | refus | refus | refus | 0 (= SYS) | — | refus | 10 OK |
+
+Les comptes attendus sont calculés en SYS avant les tests. SPECTATEUR est refusé à tous les comptes (ORA-00942) : la
+lecture de Nancy après le REVOKE est donc rejouée. Écritures testées : UPDATE SEANCE, DELETE BILLET, UPDATE
+JOURNAL_AUDIT (ORA-41900 ou ORA-00942) ; PKG_VENTE_GROUPEE n'est visible d'aucun compte. Après le script : six
+comptes LOCKED, 0 droit de proxy restant. L'audit unifié a tracé chaque accès avec DBPROXY_USERNAME = CINE09
+(lectures de BILLET autorisées : code 0, refus : code 2004). Le journal L4 étant vide sur ce schéma reconstruit,
+la lecture de l'auditeur est prouvée par l'accès, pas par un volume. Le journal applicatif L4 est déjà testé ; le script 20 ajoute l'audit unifié Oracle.
 
 Les scripts 19 et 20 ont été exécutés le 09/12/2026, lors de la relance complète de tous les scripts sur un kit neuf (SQL*Plus, SYS dans FREEPDB1) :
 
@@ -83,8 +104,9 @@ Les captures A110 à A112 ont été prises dans SQL Developer (connexion SYS en 
 - 16–18 : comptes/rôles, VPD, masquage (SYS dans FREEPDB1).
 - 19 : verrouillage du compte Nancy et contrôles finaux (SYS dans FREEPDB1 ; fermer Nancy auparavant).
 - 20 : audit unifié et test de lecture SYS (SYS dans FREEPDB1).
+- 19b (avec 19c) : tests des six comptes par proxy (SYS dans SQL*Plus, dans le conteneur).
 - Les scripts d'administration sont réservés à l'environnement pédagogique. Ne jamais versionner de mots de passe ni de coordonnées non masquées. Les DDL Oracle peuvent valider implicitement les transactions : ne pas exécuter les scripts dans une session de travail non validée.
 
 ## 6. Limites et conclusion
 
-Les trois requêtes mesurées, la vue matérialisée, le filtrage par site et le masquage ont été démontrés sur le volume réel chargé. L'audit unifié a été vérifié par le script 20 (section 4). Restent à vérifier : tests individuels des autres profils, accès de vente local sécurisé et conformité à l'intégralité de l'énoncé du professeur, non disponible dans ce bilan. Les résultats rapportés proviennent des captures réelles de SQL*Plus ; les choix non testés sont identifiés comme tels.
+Les trois requêtes mesurées, la vue matérialisée, le filtrage par site et le masquage ont été démontrés sur le volume réel chargé. L'audit unifié a été vérifié par le script 20 (section 4). Les six profils ont été testés individuellement (script 19b). Restent à vérifier : accès de vente local sécurisé et conformité à l'intégralité de l'énoncé du professeur, non disponible dans ce bilan. Les résultats rapportés proviennent des captures réelles de SQL*Plus ; les choix non testés sont identifiés comme tels.

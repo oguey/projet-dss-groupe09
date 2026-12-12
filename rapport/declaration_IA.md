@@ -3,7 +3,7 @@
 | Outil | Pour quoi faire | Ce que nous avons gardé | Ce que nous avons corrigé ou vérifié |
 |---|---|---|---|
 | ChatGPT (OpenAI) | aide à l'écriture des scripts SQL et PL/SQL du L4 et du L5, commandes Docker et Git, lecture des plans d'exécution | les scripts, une fois exécutés et testés dans Oracle | erreurs d'exécution corrigées (cas 2) ; seuls les résultats observés dans SQL*Plus sont rapportés |
-| Claude (Anthropic) | aide à l'écriture des scripts (chargement, contrôles C1 à C9, distribution, MongoDB, Neo4j, Elasticsearch), aide à la mise en forme des rapports et des ADR | les scripts après exécution ; les textes après relecture | valeurs C1 à C9 recalculées indépendamment sur les CSV ; chaque chiffre des rapports relevé dans une sortie d'exécution ou une capture |
+| Claude (Anthropic) | aide à l'écriture des scripts (chargement, contrôles C1 à C9, distribution, MongoDB, Neo4j, Elasticsearch, tests individuels des comptes L5 en 19b et 19c), aide à la mise en forme des rapports et des ADR | les scripts après exécution ; les textes après relecture | valeurs C1 à C9 recalculées indépendamment sur les CSV ; chaque chiffre des rapports relevé dans une sortie d'exécution ou une capture |
 
 Les choix de conception (modèle, traitement des défauts, contrainte de localisation, clé de sharding, moteurs
 NoSQL) ont été discutés et validés par le groupe. Aucun résultat n'est présenté sans avoir été exécuté ; ce qui
