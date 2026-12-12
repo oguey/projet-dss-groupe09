@@ -6,7 +6,7 @@
 -- Le droit de proxy et le deverrouillage sont temporaires : retires en fin de script.
 -- Aucune donnee personnelle affichee, aucune ecriture conservee.
 -- Utilise le fichier 19c_verif_profil_L5.sql, place dans le meme dossier.
-DEFINE cnx_sys   = "sys/oracle@//localhost:1521/FREEPDB1 AS SYSDBA"
+-- Le retour en SYS (section 5) se fait par authentification systeme : lancer SQL*Plus dans le conteneur.
 DEFINE cnx_proxy = "/cine09@//localhost:1521/FREEPDB1"
 SET SERVEROUTPUT ON
 SET SQLBLANKLINES ON
@@ -96,7 +96,8 @@ CONNECT cine09[CINE09_AUDITEUR]&cnx_proxy
 @@19c_verif_profil_L5.sql
 
 PROMPT === 5. FERMETURE : retrait du proxy, comptes reverrouilles ===
-CONNECT &cnx_sys
+CONNECT / AS SYSDBA
+ALTER SESSION SET CONTAINER = FREEPDB1;
 SET SERVEROUTPUT ON
 BEGIN
     FOR c IN (SELECT username FROM dba_users

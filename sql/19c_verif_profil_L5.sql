@@ -4,7 +4,7 @@
 -- Lectures : nombre de lignes vu par le compte, ou refus attendu.
 -- Ecritures : instructions sans effet (WHERE 1 = 0) qui doivent etre refusees ; ROLLBACK final.
 -- Vente : PKG_VENTE_GROUPEE ne doit pas etre visible (aucun EXECUTE accorde).
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON FORMAT WRAPPED
 SET VERIFY OFF
 DECLARE
     c_refus CONSTANT NUMBER := -1;
